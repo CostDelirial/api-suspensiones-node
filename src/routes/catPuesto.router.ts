@@ -1,6 +1,6 @@
 import CatPuestoController from '../controllers/catPuesto.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catPuestoRouter = Router()
 const catPuestoController = new CatPuestoController()

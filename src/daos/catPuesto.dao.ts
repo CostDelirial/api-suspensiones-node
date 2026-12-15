@@ -8,7 +8,6 @@ export class CatPuestoDAO {
   }
 
   static async findByNivelName(nivel: number, name: string): Promise<ICatPuesto | null> {
-    console.log("va a ejecutar el query")
     const result = await pool.query('SELECT * FROM cat_puesto WHERE nivel = $1 and name = $2 LIMIT 1', [nivel, name]);
     return result.rows[0] || null;
   }
@@ -19,7 +18,6 @@ export class CatPuestoDAO {
   }
 
   static async findByName(name: string): Promise<ICatPuesto | null> {
-      console.log("va a ejecutar el query")
       const result = await pool.query('SELECT * FROM cat_puesto WHERE name = $1 LIMIT 1', [name]);
       return result.rows[0] || null;
     }
@@ -30,9 +28,7 @@ export class CatPuestoDAO {
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *`;
     const values = [puesto.name, puesto.nivel, puesto.usuarioCreacion, puesto.status || 'true', new Date()];
-    console.log("values: ", values)
     const result = await pool.query(query, values);
-    console.log("result: ", result)
     return result.rows[0];
   }
 

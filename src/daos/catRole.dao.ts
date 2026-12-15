@@ -8,7 +8,6 @@ export class CatRoleDAO {
   }
 
   static async findByName(name: string): Promise<ICatRole | null> {
-    console.log("va a ejecutar el query")
     const result = await pool.query('SELECT * FROM cat_role WHERE name = $1 LIMIT 1', [name]);
     return result.rows[0] || null;
   }
@@ -19,20 +18,16 @@ export class CatRoleDAO {
   }
 
   static async create(role: ICatRole): Promise<ICatRole> {
-    console.log("DATOS del role: ",role)
     const query = `
       INSERT INTO cat_role (name, usuario_creacion, status, fecha_creacion)
       VALUES ($1, $2, $3, $4)
       RETURNING *`;
     const values = [role.name, role.usuarioCreacion, role.status || 'true', new Date()];
-    console.log("values: ", values)
     const result = await pool.query(query, values);
-    console.log("result: ", result)
     return result.rows[0];
   }
 
   static async update(id: string, ducto: ICatRole) {
-    console.log("Body que entro al DAO: ", ducto)
   const query = `
     UPDATE cat_role
     SET

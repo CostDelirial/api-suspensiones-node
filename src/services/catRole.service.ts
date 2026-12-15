@@ -5,9 +5,7 @@ import logger from '../../lib/logger';
 export class CatRoleService {
   static async createCatRole(body: ICatRole) {
     try {
-      console.log("Va a buscar si existe lo que intenta ingresar: ", body)
       const exists = await CatRoleDAO.findByName(body.name);
-      console.log("exists: ", exists)
       if (exists) {
         return {
           ok: false,
@@ -15,7 +13,6 @@ export class CatRoleService {
           code: 409
         };
       }
-      console.log("pasoo: ", body)
       const newRole = await CatRoleDAO.create(body);
       return {
         ok: true,
@@ -35,7 +32,6 @@ export class CatRoleService {
 
   static async getCatRoles() {
     try {
-      console.log("Va a leer todos los puestos")
       const puestos = await CatRoleDAO.findAll();
       return {
         ok: true,
@@ -55,7 +51,6 @@ export class CatRoleService {
 
  static async updateCatRole(id: string, body: ICatRole) {
   try {
-    console.log("Actualizando updateCatRole ID:", id, "Body:", body);
 
     const ductoActual = await CatRoleDAO.findById(id);
     if (!ductoActual) {

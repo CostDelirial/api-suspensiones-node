@@ -1,6 +1,6 @@
 import CatDuctoController from '../controllers/catDucto.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catDuctoRouter = Router()
 const catDuctoController = new CatDuctoController()

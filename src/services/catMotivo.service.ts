@@ -1,7 +1,7 @@
 import { CatMotivoDAO } from '../daos/catMotivo.dao';
 import ICatMotivo from '../interfaces/catMotivo.interface';
 import logger from '../../lib/logger';
-import HttpServer from '../../config/server.config'; // <-- importamos el servidor con io
+import SocketServer from '../../config/socket.server';
 
 export class CatMotivoService {
   static async createCatMotivo(body: ICatMotivo) {
@@ -17,7 +17,7 @@ export class CatMotivoService {
 
       const newMotivo = await CatMotivoDAO.create(body);
 
-     HttpServer.instance.io.emit('catMotivo_created', newMotivo);
+     SocketServer.instance.io.emit('catMotivo_created', newMotivo);
 
       return {
         ok: true,
@@ -79,7 +79,7 @@ export class CatMotivoService {
 
       const updatedMotivo = await CatMotivoDAO.update(id, body);
 
-      HttpServer.instance.io.emit('catMotivo_updated', updatedMotivo);
+      SocketServer.instance.io.emit('catMotivo_updated', updatedMotivo);
 
       return {
         ok: true,

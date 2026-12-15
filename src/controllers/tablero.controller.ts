@@ -2,9 +2,6 @@ import { Request, Response } from "express";
 import logger from "../../lib/logger";
 import { ResponseHelper } from "../helpers/response.helper";
 import { TableroService } from "../services/tablero.service";
-import JWTUtil from "../utils/jwt.util";
-import { decode } from "punycode";
-import UserService from "../services/user.service";
 
 
 export default class TableroController {
@@ -36,11 +33,8 @@ export default class TableroController {
 
     async historicoByDucto(req: Request, res: Response): Promise<Response> {
         try {
-            console.log("req.params: ", req.params)
-            const { uuid_ducto } = req.params;
-            console.log("uuid_ducto: ", uuid_ducto)
+            const uuid_ducto = String(req.params.uuid_ducto);
             if (uuid_ducto == null) {
-                console.log("sin ducto")
                 return ResponseHelper.error(res, "sin ducto", null, 500);
             }
             const result = await TableroService.historicoByDucto(uuid_ducto);
@@ -58,12 +52,10 @@ export default class TableroController {
 
     async create(req: Request, res: Response) {
         try {
-            console.log("AQUI: ",req.body)
-            req.body.usuarioCreacion = req.body.user_client.payload.ficha
+            req.body.usuarioCreacion = req.user!.ficha
             const result = await TableroService.createRegistro(req.body);
             return res.status(result.code).json(result);
         } catch (err) {
-            console.log(err);
             return res.status(500).json({ ok: false, message: "Error interno" });
         }
     }

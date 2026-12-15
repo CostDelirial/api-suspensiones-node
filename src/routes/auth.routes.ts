@@ -1,13 +1,11 @@
-import { Router } from "express";
-import AuthController from "../controllers/auth.controller";
+import { Router } from 'express';
+import AuthController from '../controllers/auth.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
 
+const authRouter = Router();
+const authController = new AuthController();
 
-const authRouter = Router()
-const autController = new AuthController()
+authRouter.post('/login', authController.login.bind(authController));
+authRouter.get('/', AuthMiddleware.autetication, authController.auth.bind(authController));
 
-
-authRouter.post('/register',autController.register.bind(autController))
-authRouter.post('/login', autController.login.bind(autController))
-authRouter.get('/',AuthMiddleware.autetication, autController.auth.bind(autController))
-export default authRouter
+export default authRouter;

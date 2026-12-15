@@ -2,12 +2,19 @@ import { UserDAO } from '../daos/user.dao';
 import IUser from '../interfaces/user.interface';
 import logger from '../../lib/logger';
 import EncryptioClass from "../utils/encryption.util";
+
+// Traduce errores de restricciones de PostgreSQL a respuestas entendibles
+function pgError(error: any, fallback: string) {
+    if (error?.code === "23505") return { ok: false, message: "La ficha o el email ya están registrados.", response: null, code: 409 };
+    if (error?.code === "23503") return { ok: false, message: "Alguno de los catálogos seleccionados (rol, puesto, gerencia, subgerencia o superintendencia) no existe.", response: null, code: 400 };
+    if (error?.code === "22P02") return { ok: false, message: "Algún identificador enviado no tiene un formato válido.", response: null, code: 400 };
+    return { ok: false, message: fallback, response: null, code: 500 };
+}
 export default class UserService {
     static encryptClass = new EncryptioClass();
     static async createUser(body: IUser) {
         try {
             const exists = await UserDAO.getUserByFicha(body.ficha);
-            console.log("exists: ", exists)
             if (exists) {
                 return {
                     ok: false,
@@ -33,11 +40,7 @@ export default class UserService {
             };
         } catch (error) {
             logger.error(`[service/user/create]: ${error}`);
-            return {
-                ok: false,
-                message: 'Error interno al crear',
-                code: 500
-            };
+            return pgError(error, 'Error interno al crear');
         }
     }
 
@@ -134,11 +137,7 @@ export default class UserService {
 
         } catch (error) {
             logger.error(`[service/user/update]: ${error}`);
-            return {
-                ok: false,
-                message: 'Error interno al actualizar usuario',
-                code: 500
-            };
+            return pgError(error, 'Error interno al actualizar usuario');
         }
     }
 

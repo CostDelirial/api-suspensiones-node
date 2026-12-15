@@ -329,7 +329,6 @@ ORDER BY grupo;
     const fechaFin = `${fechaFinAux} 04:59:00`;
 
 
-    console.log("line time: ", fechaInicio, " - ", fechaFin)
 
     const values = [
       uuid_ducto,

@@ -1,6 +1,6 @@
 import CatSemaforoController from '../controllers/catSemaforo.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catSemaforoRouter = Router()
 const catSemaforoController = new CatSemaforoController()

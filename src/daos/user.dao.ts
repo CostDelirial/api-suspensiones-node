@@ -1,6 +1,12 @@
 import { pool } from '../../config/db';
 import IUser from '../interfaces/user.interface';
 
+// Columnas que se pueden devolver al cliente (sin password ni salt)
+const PUBLIC_COLUMNS = 'uuid, name, ficha, status, role, nivel, gerencia, subgerencia, superintendencia, email, phone, fechacreacion, usuariocreacion, fechaactualizacion, usuarioactualizacion';
+
+// Los selects vacíos del front llegan como '' y las columnas uuid no lo aceptan
+const orNull = (v: unknown) => (v === '' || v === undefined ? null : v);
+
 export class UserDAO {
   static async findAll(): Promise<IUser[]> {
     const result = await pool.query('SELECT u.uuid,u.ficha, u.name, r.name AS role, p.name AS nivel, u.status ' +
@@ -32,18 +38,18 @@ export class UserDAO {
 
   static async create(user: IUser): Promise<IUser> {
     const query = `
-      INSERT INTO "user" (name, ficha, usuariocreacion, status, fechacreacion, password, role, nivel, salt, gerencia, email)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING *`;
+      INSERT INTO "user" (name, ficha, usuariocreacion, status, fechacreacion, password, role, nivel, salt,
+                          gerencia, subgerencia, superintendencia, rubrica, email)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      RETURNING ${PUBLIC_COLUMNS}`;
     const values = [user.name, user.ficha, user.usuarioCreacion, true, new Date(),
-    user.password, user.role, user.nivel, user.salt, user.gerencia, user.email];
+    user.password, orNull(user.role), orNull(user.nivel), user.salt,
+    orNull(user.gerencia), orNull(user.subgerencia), orNull(user.superintendencia), orNull(user.rubrica), orNull(user.email)];
     const result = await pool.query(query, values);
-    console.log("result: ", result)
     return result.rows[0];
   }
 
   static async update(uuid: string, user: any) {
-    console.log("user a dao: ", user)
     const query = `
     UPDATE "user"
     SET
@@ -53,24 +59,28 @@ export class UserDAO {
       role = $4,
       nivel = $5,
       gerencia = $6,
+      subgerencia = $11,
+      superintendencia = $12,
       email = $7,
       usuarioactualizacion = $8,
       fechaactualizacion = $9
     WHERE uuid = $10
-    RETURNING *;
+    RETURNING ${PUBLIC_COLUMNS};
   `;
 
     const values = [
       user.name,
       user.ficha,
-      user.status,
-      user.role,
-      user.nivel,
-      user.gerencia,
-      user.email,
+      user.status ?? true,
+      orNull(user.role),
+      orNull(user.nivel),
+      orNull(user.gerencia),
+      orNull(user.email),
       user.usuarioActualizacion,
       new Date(),
-      uuid
+      uuid,
+      orNull(user.subgerencia),
+      orNull(user.superintendencia)
     ];
 
     const result = await pool.query(query, values);
@@ -78,7 +88,6 @@ export class UserDAO {
   }
 
   static async updatePass(uuid: string, user: any) {
-    console.log("dao: user: ", user)
     const query = `
     UPDATE "user"
     SET
@@ -86,7 +95,7 @@ export class UserDAO {
       usuarioactualizacion = $2,
       fechaactualizacion = $3
     WHERE uuid = $4
-    RETURNING *;
+    RETURNING ${PUBLIC_COLUMNS};
   `;
 
     const values = [

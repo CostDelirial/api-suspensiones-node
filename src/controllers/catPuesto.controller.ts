@@ -2,14 +2,12 @@ import { Request, Response } from "express";
 import logger from "../../lib/logger";
 import { ResponseHelper } from "../helpers/response.helper";
 import { CatPuestoService } from "../services/catPuesto.service";
-import JWTUtil from "../utils/jwt.util";
-import UserService from "../services/user.service";
 
 export default class CatPuestoController {
 
     async createCatPuesto(req: Request, res: Response): Promise<any> {
         try {
-            req.body.usuarioCreacion = req.body.user_client.payload.ficha
+            req.body.usuarioCreacion = req.user!.ficha
             const response = await CatPuestoService.createCatPuesto(req.body);
             if (!response.ok) {
                 return res.status(400).json({
@@ -50,9 +48,9 @@ export default class CatPuestoController {
 
     async updateCatPuesto(req: Request, res: Response): Promise<any> {
         try {
-            const { uuid } = req.params;
+            const uuid = String(req.params.uuid);
 
-            req.body.usuarioModificacion = req.body.user_client.payload.ficha;
+            req.body.usuarioModificacion = req.user!.ficha;
 
             const response = await CatPuestoService.updateCatPuesto(uuid, req.body);
 

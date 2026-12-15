@@ -24,7 +24,6 @@ export class CatSubgerenciaService {
 
   static async updateCatSubgerencia(id: string, body: IcatSubgerencia) {
   try {
-    console.log("Actualizando Subgerencia ID:", id, "Body:", body);
 
     const subgerenciaActual = await CatSubgerenciaDAO.findById(id);
     if (!subgerenciaActual) {

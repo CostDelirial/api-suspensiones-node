@@ -25,7 +25,6 @@ export class CatSuperintendenciaService {
   
 static async updateCatSuperintendencia(id: string, body: IcatSuperintendencia) {
   try {
-    console.log("Actualizando superintendencia ID:", id, "Body:", body);
 
     const superintendenciaActual = await CatSuperintendenciaDAO.findById(id);
     if (!superintendenciaActual) {

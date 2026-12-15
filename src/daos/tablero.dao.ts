@@ -20,7 +20,6 @@ export class TableroDAO {
   // Crear nuevo registro
   static async create(tablero: ITablero) {
     // Revisar el formato de la fecha
-    console.log("datos para guardar en el tablero: ", tablero)
     const query = `
       INSERT INTO tableroControl 
       (uuid_ducto, uuid_motivo, fecha_usuario, usuario_creacion, status, fecha_creacion)

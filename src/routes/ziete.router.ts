@@ -1,6 +1,6 @@
 import ZieteController from '../controllers/ziete.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const zieteRouter = Router()
 const zieteController = new ZieteController()

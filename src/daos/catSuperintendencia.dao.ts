@@ -15,7 +15,7 @@ export class CatSuperintendenciaDAO {
 
   static async update(id: string, ducto: IcatSuperintendencia) {
   const query = `
-    UPDATE cat_ducto
+    UPDATE cat_superintendencia
     SET
       name = $1,
       status = $2,
@@ -50,7 +50,6 @@ export class CatSuperintendenciaDAO {
   }
 
   static async findByName(name: string): Promise<IcatSuperintendencia | null> {
-    console.log("va a ejecutar el query")
     const result = await pool.query('SELECT * FROM cat_superintendencia WHERE name = $1 LIMIT 1', [name]);
     return result.rows[0] || null;
   }

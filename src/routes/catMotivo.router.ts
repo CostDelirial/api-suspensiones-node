@@ -1,6 +1,6 @@
 import CatMotivoController from '../controllers/catMotivo.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catMotivoRouter = Router()
 const catMotivoController = new CatMotivoController()

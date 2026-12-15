@@ -9,7 +9,6 @@ export class CatGerenciaDAO {
       RETURNING *;
     `;
     const values = [body.name, new Date(), body.usuarioCreacion, 'true', body.siglas];
-    console.log("values: ", values)
     const result = await pool.query(query, values);
     return result.rows[0];
   }
@@ -40,10 +39,8 @@ export class CatGerenciaDAO {
 
 
   static async findAll(): Promise<ICatGerencia[]> {
-    console.log("3")
     const query = 'SELECT uuid, name, status FROM cat_gerencia';
     const result = await pool.query(query);
-    console.log("findAll gerencias: ", result)
     return result.rows;
   }
 

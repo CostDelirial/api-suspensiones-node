@@ -5,9 +5,7 @@ import logger from '../../lib/logger';
 export class CatSemaforoService {
   static async createCatSemaforo(body: ICatSemaforo) {
     try {
-      console.log("Va a buscar si existe lo que intenta ingresar: ", body)
       const exists = await CatSemaforoDAO.findByName(body.name);
-      console.log("exists: ", exists)
       if (exists) {
         return {
           ok: false,
@@ -37,7 +35,6 @@ export class CatSemaforoService {
     `.replace(/\s+/g, ' ').trim();
 
       body.color = colorCSS;
-      console.log("body completo: ", body)
 
 
       const newSemaforo = await CatSemaforoDAO.create(body);
@@ -59,7 +56,6 @@ export class CatSemaforoService {
 
   static async getCatSemaforos() {
     try {
-      console.log("Va a leer todos los puestos")
       const puestos = await CatSemaforoDAO.findAll();
       return {
         ok: true,
@@ -79,7 +75,6 @@ export class CatSemaforoService {
 
   static async updateCatSemaforo(id: string, body: ICatSemaforo) {
   try {
-    console.log("Actualizando ducto ID:", id, "Body:", body);
 
     const ductoActual = await CatSemaforoDAO.findById(id);
     if (!ductoActual) {

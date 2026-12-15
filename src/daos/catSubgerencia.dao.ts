@@ -20,7 +20,6 @@ export class CatSubgerenciaDAO {
   }
 
    static async findByName(name: string): Promise<IcatSubgerencia | null> {
-      console.log("va a ejecutar el query")
       const result = await pool.query('SELECT * FROM cat_subgerencia WHERE name = $1 LIMIT 1', [name]);
       return result.rows[0] || null;
     }

@@ -25,7 +25,6 @@ export class CatGerenciaService {
 
   static async updateCatGerencia(id: string, body: ICatGerencia) {
   try {
-    console.log("Actualizando ducto ID:", id, "Body:", body);
 
     const ductoActual = await CatGerenciaDAO.findById(id);
     if (!ductoActual) {
@@ -69,7 +68,6 @@ export class CatGerenciaService {
 
   static async getCatGerencias() {
     try {
-      console.log("2")
       const gerencias = await CatGerenciaDAO.findAll();
       return {
         ok: true,

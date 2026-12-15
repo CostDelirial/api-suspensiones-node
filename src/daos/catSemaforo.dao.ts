@@ -3,12 +3,11 @@ import ICatSemaforo from '../interfaces/catSemaforo.interface';
 
 export class CatSemaforoDAO {
   static async findAll(): Promise<ICatSemaforo[]> {
-    const result = await pool.query('SELECT uuid, name, color, status FROM cat_semaforo ');
+    const result = await pool.query('SELECT uuid, name, name AS nombre, color, status FROM cat_semaforo');
     return result.rows;
   }
 
   static async findByName(name: string): Promise<ICatSemaforo | null> {
-    console.log("va a ejecutar el query")
     const result = await pool.query('SELECT * FROM cat_semaforo WHERE name = $1 LIMIT 1', [name]);
     return result.rows[0] || null;
   }
@@ -19,15 +18,12 @@ export class CatSemaforoDAO {
   }
 
   static async create(semaforo: ICatSemaforo): Promise<ICatSemaforo> {
-    console.log("DATOS del semaforo: ",semaforo)
     const query = `
       INSERT INTO cat_semaforo (name, color, usuario_creacion, status, fecha_creacion)
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *`;
     const values = [semaforo.name, semaforo.color, semaforo.usuarioCreacion, semaforo.status || 'true', new Date()];
-    console.log("values: ", values)
     const result = await pool.query(query, values);
-    console.log("result: ", result)
     return result.rows[0];
   }
 

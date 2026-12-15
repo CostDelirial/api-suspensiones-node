@@ -1,11 +1,6 @@
-import pino from 'pino'
-import config from 'config'
+import pino from 'pino';
+import { env } from '../config/env';
 
-const streams = [
-    { stream: process.stdout }
-]
-
-const options = (config.has('logger.options')) ? Object.assign({}, config.get('logger.options')) : {};
-let logger = pino(options, pino.multistream(streams))
+const logger = pino({ level: env.loggerLevel });
 
 export default logger;

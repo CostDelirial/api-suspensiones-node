@@ -3,7 +3,7 @@ import ICatDucto from '../interfaces/catDucto.interface';
 
 export class CatDuctoDAO {
   static async findAll(): Promise<ICatDucto[]> {
-    const result = await pool.query('SELECT uuid, name, status FROM cat_ducto ');
+    const result = await pool.query('SELECT uuid, name, name AS nombre, status FROM cat_ducto');
     return result.rows;
   }
 
@@ -23,9 +23,7 @@ export class CatDuctoDAO {
       VALUES ($1, $2, $3, $4)
       RETURNING *`;
     const values = [ducto.name, ducto.usuarioCreacion, ducto.estatus || 'true', new Date()];
-    console.log("values: ", values)
     const result = await pool.query(query, values);
-    console.log("result: ", result)
     return result.rows[0];
   }*/
 

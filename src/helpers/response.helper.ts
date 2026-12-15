@@ -1,4 +1,4 @@
-import {Request, Response} from 'express'
+import { Response } from 'express'
 import logger from "../../lib/logger"
 import IResponse from "../interfaces/response.interface"
 
@@ -22,7 +22,11 @@ export class ResponseHelper {
         code,
       }
 
-      logger.error(`[ResponseHelper]: ${error}`)
+      if (code >= 500) {
+        logger.error(`[ResponseHelper] ${message}: ${error?.stack ?? error}`)
+      } else {
+        logger.warn(`[ResponseHelper] ${code} ${message}`)
+      }
       return res.status(code).json(response)
     }
 }

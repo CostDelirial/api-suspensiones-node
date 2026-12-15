@@ -1,6 +1,6 @@
 import CatSuperintendenciaController from '../controllers/catSuperintendencia.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catSuperintendenciaRouter = Router()
 const catSuperintendenciaController = new CatSuperintendenciaController()

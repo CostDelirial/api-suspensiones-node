@@ -32,7 +32,6 @@ export class CatDuctoService {
 
   static async getCatDuctos() {
     try {
-      console.log("Va a leer todos los ductos")
       const ductos = await CatDuctoDAO.findAll();
       return {
         ok: true,
@@ -52,7 +51,6 @@ export class CatDuctoService {
 
   static async updateCatDucto(id: string, body: ICatDucto) {
     try {
-      console.log("Actualizando ducto ID:", id, "Body:", body);
 
       const ductoActual = await CatDuctoDAO.findById(id);
       if (!ductoActual) {

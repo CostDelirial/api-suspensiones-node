@@ -2,14 +2,12 @@ import { Request, Response } from "express";
 import logger from "../../lib/logger";
 import { ResponseHelper } from "../helpers/response.helper";
 import { CatGerenciaService } from "../services/catGerencia.service";
-import UserService from "../services/user.service";
-import JWTUtil from "../utils/jwt.util";
 
 export default class CatGerenciaController {
 
   async createCatGerencia(req: Request, res: Response): Promise<any> {
     try {
-      req.body.usuarioCreacion = req.body.user_client.payload.ficha
+      req.body.usuarioCreacion = req.user!.ficha
       const response = await CatGerenciaService.createCatGerencia(req.body);
       if (!response.ok) {
         return res.status(400).json({
@@ -49,9 +47,9 @@ export default class CatGerenciaController {
 
  async updateCatGerencia(req: Request, res: Response): Promise<any> {
   try {
-    const { uuid } = req.params;
+    const uuid = String(req.params.uuid);
 
-    req.body.usuarioModificacion = req.body.user_client.payload.ficha;
+    req.body.usuarioModificacion = req.user!.ficha;
 
     const response = await CatGerenciaService.updateCatGerencia(uuid, req.body);
 

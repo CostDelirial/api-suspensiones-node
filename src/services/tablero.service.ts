@@ -76,12 +76,15 @@ export class TableroService {
           code: 400
         }
       }
-      console.log("aqui 1")
-      const nuevaFecha = moment(fecha_usuario, "DD/MM/YYYY HH:mm");
-      console.log("fecha_usuario: ", fecha_usuario)
-      console.log("nuevaFecha: ", nuevaFecha)
+      const nuevaFecha = moment(String(fecha_usuario), "DD/MM/YYYY HH:mm", true);
+      if (!nuevaFecha.isValid()) {
+        return {
+          ok: false,
+          message: "Formato de fecha inválido. Se espera DD/MM/YYYY HH:mm",
+          code: 400
+        };
+      }
       const horaUsuario = nuevaFecha.format("HH:mm");
-      console.log("aqui 3")
       if (horaUsuario === "04:59" || horaUsuario === "05:00") {
         return {
           ok: false,
@@ -98,7 +101,6 @@ export class TableroService {
       }
 
       const fechaUltima = moment(ultimo.fecha_usuario);
-console.log("fechaUltima: ", fechaUltima)
       if (nuevaFecha.isSameOrBefore(fechaUltima)) {
         return {
           ok: false,
@@ -129,7 +131,6 @@ console.log("fechaUltima: ", fechaUltima)
           usuario_creacion: usuarioCreacion
         });
       }
-console.log("aqui 24 ")
       // Apertura inicial: inicioNext (05:00)
       if (inicioNext.isBefore(nuevaFecha)) {
         inserts.push({
@@ -139,16 +140,11 @@ console.log("aqui 24 ")
           usuario_creacion: usuarioCreacion
         });
       }
-console.log("aqui 25 ")
       // Cierres y aperturas de los días intermedios
       let currentInicio = inicioNext.clone().add(1, "day");
-console.log("aqui 26 ")
       while (true) {
         const cierre = currentInicio.clone().subtract(1, "minute");
-console.log("nuevaFecha: ", nuevaFecha)
-console.log("cierre: ", cierre)
         if (!cierre.isBefore(nuevaFecha)) break;
-console.log("aqui 28 ")
         // Insertar cierre
         inserts.push({
           uuid_ducto,
@@ -156,7 +152,6 @@ console.log("aqui 28 ")
           fecha_usuario: cierre.format("YYYY-MM-DD HH:mm:ss"),
           usuario_creacion: usuarioCreacion
         });
-console.log("aqui 29 ")
         // Insertar apertura
         if (currentInicio.isBefore(nuevaFecha)) {
           inserts.push({
@@ -166,7 +161,6 @@ console.log("aqui 29 ")
             usuario_creacion: usuarioCreacion
           });
         }
-console.log("aqui 28 ")
         // Avanzar al siguiente día
         currentInicio.add(1, "day");
       }

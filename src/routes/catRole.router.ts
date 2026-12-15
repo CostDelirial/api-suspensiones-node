@@ -1,6 +1,6 @@
 import CatRoleController from '../controllers/catRole.controller';
 import AuthMiddleware from '../middlewares/authenticate.middleware';
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 
 const catRoleRouter = Router()
 const catRoleController = new CatRoleController()
