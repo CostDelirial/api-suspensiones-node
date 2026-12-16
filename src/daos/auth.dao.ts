@@ -7,7 +7,9 @@ export class AuthDAO {
             FROM "user" AS u
             INNER JOIN cat_role AS cr ON u.role = cr.uuid
             WHERE u.ficha = $1`;
-        const result = await pool.query(query, [ficha]);
+            console.log(ficha)
+            const result = await pool.query(query, [ficha]);
+            console.log(result)
         return result.rows[0] || null;
     }
 }
