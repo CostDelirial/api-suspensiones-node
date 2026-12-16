@@ -1,6 +1,7 @@
 import { TableroDAO } from '../daos/tablero.dao';
 import ITablero from '../interfaces/tablero.interface';
 import logger from '../../lib/logger';
+import SocketServer from '../../config/socket.server';
 import moment from "moment";
 
 export class TableroService {
@@ -178,6 +179,14 @@ export class TableroService {
 
       //  INSERTAR EN BD
       await TableroDAO.bulkInsert(inserts);
+
+      // Aviso en vivo: los clientes recargan el tablero por HTTP con su propio token.
+      // Un fallo del socket no debe convertir en error un registro ya guardado.
+      try {
+        SocketServer.instance.io.emit('tablero_updated', { uuid_ducto });
+      } catch (socketError) {
+        logger.warn(`[service/tablero/createRegistro] no se pudo emitir tablero_updated: ${socketError}`);
+      }
 
       return {
         ok: true,

@@ -1,7 +1,10 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import logger from '../lib/logger';
+import JWTUtil from '../src/utils/jwt.util';
 import { env } from './env';
+
+const jwtUtil = new JWTUtil();
 
 export default class SocketServer {
     private port: number;
@@ -21,8 +24,20 @@ export default class SocketServer {
             },
         });
 
+        // Solo clientes con sesión: el front manda el JWT en `auth.token` al conectar.
+        // Mismo criterio que el middleware HTTP (firma, vigencia y ficha en el payload).
+        this.io.use((socket, next) => {
+            const token = socket.handshake.auth?.token;
+            const decoded = typeof token === 'string' ? jwtUtil.decodeToken(token) : null;
+            if (!decoded?.payload?.ficha) {
+                return next(new Error('unauthorized'));
+            }
+            socket.data.user = decoded.payload;
+            next();
+        });
+
         this.io.on('connection', (socket) => {
-            logger.info(`Socket conectado: ${socket.id}`);
+            logger.info(`Socket conectado: ${socket.id} (ficha ${socket.data.user?.ficha})`);
 
             socket.on('disconnect', () => {
                 logger.info(`Socket desconectado: ${socket.id}`);
