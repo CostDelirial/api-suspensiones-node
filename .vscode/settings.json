@@ -1,3 +1,5 @@
 {
-    "python.terminal.useEnvFile": true
+    // No inyectar .env en las terminales: el backend lo lee con dotenv, y si la terminal
+    // ya trae las variables (aunque estén viejas) dotenv no las reemplaza.
+    "python.terminal.useEnvFile": false
 }

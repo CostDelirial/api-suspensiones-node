@@ -16,7 +16,9 @@ function jwtSecret(): string {
     if (value.length < 32) {
         throw new Error(
             'JWT_SECRET debe tener al menos 32 caracteres. Genera uno con: ' +
-            "node -e \"console.log(require('crypto').randomBytes(64).toString('base64url'))\"",
+            "node -e \"console.log(require('crypto').randomBytes(64).toString('base64url'))\". " +
+            'Si el .env ya tiene uno largo, la terminal trae un JWT_SECRET viejo en su entorno ' +
+            '(tiene prioridad sobre el .env): abre una terminal nueva.',
         );
     }
     return value;
