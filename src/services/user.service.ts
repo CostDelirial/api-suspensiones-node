@@ -67,6 +67,19 @@ export default class UserService {
         }
     }
 
+    static async getUser(uuid: string) {
+        try {
+            const user = await UserDAO.findPublicById(uuid);
+            if (!user) {
+                return { ok: false, message: 'El usuario no existe', response: null, code: 404 };
+            }
+            return { ok: true, message: 'Usuario obtenido', response: user, code: 200 };
+        } catch (error) {
+            logger.error(`[service/user/get]: ${error}`);
+            return pgError(error, 'Error al obtener el usuario');
+        }
+    }
+
     static async getUsers() {
         try {
             const puestos = await UserDAO.findAll();

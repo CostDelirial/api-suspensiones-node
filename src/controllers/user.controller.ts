@@ -55,9 +55,25 @@ export default class UserController {
         }
     }
 
+    async getUser(req: Request, res: Response): Promise<any> {
+        try {
+            const response = await UserService.getUser(String(req.params.uuid));
+            return res.status(response.code).json(response);
+        } catch (error) {
+            logger.error(`[Error/controller/getUser]: ${error}`);
+            return ResponseHelper.error(res, 'Internal Server Error', error, 500);
+        }
+    }
+
     async updateUser(req: Request, res: Response): Promise<any> {
         try {
             const { uuid } = req.params;
+            // El UPDATE reemplaza todas las columnas: sin estos datos borraría gerencia, rol, etc.
+            const requeridos = ['name', 'ficha', 'email', 'role', 'nivel', 'gerencia'];
+            const faltantes = requeridos.filter((k) => req.body?.[k] === undefined || req.body?.[k] === null || req.body?.[k] === '');
+            if (faltantes.length) {
+                return ResponseHelper.error(res, `Faltan datos obligatorios: ${faltantes.join(', ')}.`, null, 400);
+            }
             req.body.usuarioActualizacion = req.user!.ficha;
             const response = await UserService.updateUser(String(uuid), req.body);
             if (!response.ok) {

@@ -2,7 +2,7 @@ import { pool } from '../../config/db';
 import IUser from '../interfaces/user.interface';
 
 // Columnas que se pueden devolver al cliente (sin password ni salt)
-const PUBLIC_COLUMNS = 'uuid, name, ficha, status, role, nivel, gerencia, subgerencia, superintendencia, email, phone, fechacreacion, usuariocreacion, fechaactualizacion, usuarioactualizacion';
+const PUBLIC_COLUMNS = 'uuid, name, ficha, status, role, nivel, gerencia, subgerencia, superintendencia, rubrica, email, phone, fechacreacion, usuariocreacion, fechaactualizacion, usuarioactualizacion';
 
 // Los selects vacíos del front llegan como '' y las columnas uuid no lo aceptan
 const orNull = (v: unknown) => (v === '' || v === undefined ? null : v);
@@ -13,6 +13,12 @@ export class UserDAO {
       'FROM "user" u LEFT JOIN cat_role r ON u.role = r.uuid ' +
       'LEFT JOIN cat_puesto p ON u.nivel = p.uuid;');
     return result.rows;
+  }
+
+  // Para el formulario de edición: uuids de los catálogos, sin password ni salt
+  static async findPublicById(uuid: string) {
+    const result = await pool.query(`SELECT ${PUBLIC_COLUMNS} FROM "user" WHERE uuid = $1 LIMIT 1`, [uuid]);
+    return result.rows[0] || null;
   }
 
   static async getUserById(id: string): Promise<IUser | null> {
@@ -61,6 +67,7 @@ export class UserDAO {
       gerencia = $6,
       subgerencia = $11,
       superintendencia = $12,
+      rubrica = $13,
       email = $7,
       usuarioactualizacion = $8,
       fechaactualizacion = $9
@@ -80,7 +87,8 @@ export class UserDAO {
       new Date(),
       uuid,
       orNull(user.subgerencia),
-      orNull(user.superintendencia)
+      orNull(user.superintendencia),
+      orNull(user.rubrica)
     ];
 
     const result = await pool.query(query, values);
