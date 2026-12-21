@@ -20,11 +20,15 @@ export function passwordPolicyError(password: unknown): string | null {
     return null;
 }
 
-/** Genera una contraseña aleatoria que cumple la política. */
+/**
+ * Genera una contraseña aleatoria que cumple la política y además la validación del
+ * formulario de login del front (mayúscula, minúscula, número y símbolo: '-' o '_').
+ */
 export function generatePassword(): string {
     for (;;) {
         const candidate = crypto.randomBytes(12).toString('base64url');
-        if (!passwordPolicyError(candidate)) return candidate;
+        const formatoFront = /[a-z]/.test(candidate) && /[A-Z]/.test(candidate) && /\d/.test(candidate) && /[-_]/.test(candidate);
+        if (formatoFront && !passwordPolicyError(candidate)) return candidate;
     }
 }
 
