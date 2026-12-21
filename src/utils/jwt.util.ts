@@ -13,6 +13,7 @@ export default class JWTUtil {
             ficha: user.ficha,
             status: user.status,
             role: user.role,
+            tv: Number(user.tv ?? user.token_version ?? 0),
         };
     }
 

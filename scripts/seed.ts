@@ -9,6 +9,7 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db';
 import { ensureAdmin, ensureDatabaseExists, runMigrations, seedBaseCatalogs } from '../src/bootstrap/setup';
+import { passwordPolicyError } from '../src/utils/password.util';
 
 function arg(name: string): string | undefined {
     const i = process.argv.indexOf(`--${name}`);
@@ -16,10 +17,14 @@ function arg(name: string): string | undefined {
 }
 
 async function resetPassword(ficha: number, password: string) {
+    const policy = passwordPolicyError(password);
+    if (policy) throw new Error(policy);
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
     const res = await pool.query(
-        `UPDATE "user" SET password = $1, salt = $2, usuarioactualizacion = 'seed --reset', fechaactualizacion = now()
+        // token_version + 1: cierra las sesiones abiertas con la contraseña anterior
+        `UPDATE "user" SET password = $1, salt = $2, token_version = token_version + 1,
+                usuarioactualizacion = 'seed --reset', fechaactualizacion = now()
          WHERE ficha = $3`,
         [hash, salt, ficha],
     );

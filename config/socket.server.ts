@@ -1,10 +1,11 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import logger from '../lib/logger';
-import JWTUtil from '../src/utils/jwt.util';
+import { resolveSession } from '../src/middlewares/authenticate.middleware';
 import { env } from './env';
 
-const jwtUtil = new JWTUtil();
+// setTimeout admite como máximo ~24.8 días
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 export default class SocketServer {
     private port: number;
@@ -24,22 +25,38 @@ export default class SocketServer {
             },
         });
 
-        // Solo clientes con sesión: el front manda el JWT en `auth.token` al conectar.
-        // Mismo criterio que el middleware HTTP (firma, vigencia y ficha en el payload).
-        this.io.use((socket, next) => {
-            const token = socket.handshake.auth?.token;
-            const decoded = typeof token === 'string' ? jwtUtil.decodeToken(token) : null;
-            if (!decoded?.payload?.ficha) {
-                return next(new Error('unauthorized'));
+        // Solo clientes con sesión vigente: el front manda el JWT en `auth.token` al conectar.
+        // Mismo criterio que el middleware HTTP: firma, vigencia, usuario activo y sesión no revocada.
+        this.io.use(async (socket, next) => {
+            try {
+                const token = socket.handshake.auth?.token;
+                const session = typeof token === 'string' ? await resolveSession(token) : null;
+                if (!session) return next(new Error('unauthorized'));
+                socket.data.user = session.user;
+                socket.data.exp = session.exp;
+                next();
+            } catch (err) {
+                logger.error(`[socket/auth]: ${err}`);
+                next(new Error('unauthorized'));
             }
-            socket.data.user = decoded.payload;
-            next();
         });
 
         this.io.on('connection', (socket) => {
-            logger.info(`Socket conectado: ${socket.id} (ficha ${socket.data.user?.ficha})`);
+            const user = socket.data.user;
+            logger.info(`Socket conectado: ${socket.id} (ficha ${user?.ficha})`);
+
+            // Sala por usuario: permite cerrar sus sockets al revocar la sesión (logout, cambio de contraseña o de rol)
+            if (user?.uuid) socket.join(`user:${user.uuid}`);
+
+            // Un socket ya conectado no vuelve a presentar el token: se desconecta cuando éste expira
+            let expiryTimer: NodeJS.Timeout | undefined;
+            if (typeof socket.data.exp === 'number') {
+                const ms = Math.max(0, socket.data.exp * 1000 - Date.now());
+                expiryTimer = setTimeout(() => socket.disconnect(true), Math.min(ms, MAX_TIMEOUT_MS));
+            }
 
             socket.on('disconnect', () => {
+                if (expiryTimer) clearTimeout(expiryTimer);
                 logger.info(`Socket desconectado: ${socket.id}`);
             });
         });

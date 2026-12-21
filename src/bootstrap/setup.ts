@@ -2,18 +2,18 @@
  * Preparación de la base de datos en el primer arranque:
  *   1. Crea la base de datos si no existe.
  *   2. Aplica las migraciones pendientes de db/migrations (esquema).
- *   3. Carga los catálogos mínimos (rol ADMIN, puesto, gerencia, semáforos y motivos base).
+ *   3. Carga los catálogos mínimos (roles ADMIN/USER/VISITA, puesto, gerencia, semáforos y motivos base).
  *   4. Si no hay ningún usuario, crea el administrador inicial.
  * Todo es idempotente: en arranques posteriores no modifica nada que ya exista.
  */
 import fs from 'fs';
 import path from 'path';
-import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { Client } from 'pg';
 import { pool } from '../../config/db';
 import { env } from '../../config/env';
 import logger from '../../lib/logger';
+import { generatePassword, passwordPolicyError } from '../utils/password.util';
 
 // Identificador del candado para que dos instancias no migren a la vez
 const MIGRATION_LOCK_ID = 727_001;
@@ -134,6 +134,9 @@ export interface BaseCatalogs {
 /** 3. Catálogos mínimos que el código necesita para funcionar. */
 export async function seedBaseCatalogs(): Promise<BaseCatalogs> {
     const adminRole = await ensureCatalog('cat_role', 'ADMIN');
+    // Roles que usa el control de acceso (src/middlewares/authorize.middleware.ts)
+    await ensureCatalog('cat_role', 'USER');
+    await ensureCatalog('cat_role', 'VISITA');
     // "user" exige nivel (cat_puesto) y gerencia (cat_gerencia)
     const puesto = await ensureCatalog('cat_puesto', 'ADMINISTRADOR', { nivel: 1 });
     const gerencia = await ensureCatalog('cat_gerencia', 'GENERAL', { siglas: 'GRAL' });
@@ -177,14 +180,18 @@ export async function ensureAdmin(catalogs: BaseCatalogs, data: AdminData, onlyI
     }
 
     const generated = !data.password;
-    const password = data.password || crypto.randomBytes(9).toString('base64url');
+    if (data.password) {
+        const policy = passwordPolicyError(data.password);
+        if (policy) throw new Error(`La contraseña del administrador (ficha ${data.ficha}) no cumple la política: ${policy}`);
+    }
+    const password = data.password || generatePassword();
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
 
     await pool.query(
         `INSERT INTO "user" (name, ficha, password, salt, status, role, nivel, gerencia, email, usuariocreacion, fechacreacion)
          VALUES ($1, $2, $3, $4, true, $5, $6, $7, $8, 'sistema', now())`,
-        [data.name, 111111, hash, salt, catalogs.adminRole, catalogs.puesto, catalogs.gerencia, data.email],
+        [data.name, data.ficha, hash, salt, catalogs.adminRole, catalogs.puesto, catalogs.gerencia, data.email],
     );
 
     if (generated) {

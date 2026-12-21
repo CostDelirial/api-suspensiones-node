@@ -2,7 +2,13 @@ import { TableroDAO } from '../daos/tablero.dao';
 import ITablero from '../interfaces/tablero.interface';
 import logger from '../../lib/logger';
 import SocketServer from '../../config/socket.server';
-import moment from "moment";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+
+// Necesario para el parseo estricto de "DD/MM/YYYY HH:mm"
+dayjs.extend(customParseFormat);
+
+const FORMATO_DB = "YYYY-MM-DD HH:mm:ss";
 
 export class TableroService {
 
@@ -77,7 +83,7 @@ export class TableroService {
           code: 400
         }
       }
-      const nuevaFecha = moment(String(fecha_usuario), "DD/MM/YYYY HH:mm", true);
+      const nuevaFecha = dayjs(String(fecha_usuario), "DD/MM/YYYY HH:mm", true);
       if (!nuevaFecha.isValid()) {
         return {
           ok: false,
@@ -101,8 +107,8 @@ export class TableroService {
         return { ok: false, message: "No existe registro base para este ducto", code: 404 };
       }
 
-      const fechaUltima = moment(ultimo.fecha_usuario);
-      if (nuevaFecha.isSameOrBefore(fechaUltima)) {
+      const fechaUltima = dayjs(ultimo.fecha_usuario);
+      if (!nuevaFecha.isAfter(fechaUltima)) {
         return {
           ok: false,
           message: "La nueva fecha debe ser posterior al último registro",
@@ -111,24 +117,25 @@ export class TableroService {
       }
 
       // CALCULAR EL INICIO DEL SIGUIENTE DÍA OPERATIVO (05:00)
-      let inicioNext = fechaUltima.clone();
+      // dayjs es inmutable: cada operación devuelve un objeto nuevo y hay que reasignarlo
+      let inicioNext = fechaUltima;
 
       if (inicioNext.hour() >= 5) {
-        inicioNext.add(1, "day");
+        inicioNext = inicioNext.add(1, "day");
       }
-      inicioNext.set({ hour: 5, minute: 0, second: 0 });
+      inicioNext = inicioNext.hour(5).minute(0).second(0);
 
 
       // GENERAR REGISTROS INTERMEDIOS CORRECTOS
       const inserts: any[] = [];
       // Cierre previo del día operativo: 04:59 del inicioNext
-      const cierrePrev = inicioNext.clone().subtract(1, "minute"); // 04:59 del día siguiente
+      const cierrePrev = inicioNext.subtract(1, "minute"); // 04:59 del día siguiente
 
       if (cierrePrev.isAfter(fechaUltima) && cierrePrev.isBefore(nuevaFecha)) {
         inserts.push({
           uuid_ducto,
           uuid_motivo: ultimo.uuid_motivo,
-          fecha_usuario: cierrePrev.format("YYYY-MM-DD HH:mm:ss"),
+          fecha_usuario: cierrePrev.format(FORMATO_DB),
           usuario_creacion: usuarioCreacion
         });
       }
@@ -137,20 +144,20 @@ export class TableroService {
         inserts.push({
           uuid_ducto,
           uuid_motivo: ultimo.uuid_motivo,
-          fecha_usuario: inicioNext.format("YYYY-MM-DD HH:mm:ss"),
+          fecha_usuario: inicioNext.format(FORMATO_DB),
           usuario_creacion: usuarioCreacion
         });
       }
       // Cierres y aperturas de los días intermedios
-      let currentInicio = inicioNext.clone().add(1, "day");
+      let currentInicio = inicioNext.add(1, "day");
       while (true) {
-        const cierre = currentInicio.clone().subtract(1, "minute");
+        const cierre = currentInicio.subtract(1, "minute");
         if (!cierre.isBefore(nuevaFecha)) break;
         // Insertar cierre
         inserts.push({
           uuid_ducto,
           uuid_motivo: ultimo.uuid_motivo,
-          fecha_usuario: cierre.format("YYYY-MM-DD HH:mm:ss"),
+          fecha_usuario: cierre.format(FORMATO_DB),
           usuario_creacion: usuarioCreacion
         });
         // Insertar apertura
@@ -158,24 +165,24 @@ export class TableroService {
           inserts.push({
             uuid_ducto,
             uuid_motivo: ultimo.uuid_motivo,
-            fecha_usuario: currentInicio.format("YYYY-MM-DD HH:mm:ss"),
+            fecha_usuario: currentInicio.format(FORMATO_DB),
             usuario_creacion: usuarioCreacion
           });
         }
         // Avanzar al siguiente día
-        currentInicio.add(1, "day");
+        currentInicio = currentInicio.add(1, "day");
       }
 
       // INSERTAR EL REGISTRO FINAL DEL USUARIO
       inserts.push({
         uuid_ducto,
         uuid_motivo,
-        fecha_usuario: nuevaFecha.format("YYYY-MM-DD HH:mm:ss"),
+        fecha_usuario: nuevaFecha.format(FORMATO_DB),
         usuario_creacion: usuarioCreacion
       });
 
       // ORDENAR TODOS LOS REGISTROS ANTES DEL INSERT
-      inserts.sort((a, b) => moment(a.fecha_usuario).valueOf() - moment(b.fecha_usuario).valueOf());
+      inserts.sort((a, b) => dayjs(a.fecha_usuario, FORMATO_DB).valueOf() - dayjs(b.fecha_usuario, FORMATO_DB).valueOf());
 
       //  INSERTAR EN BD
       await TableroDAO.bulkInsert(inserts);

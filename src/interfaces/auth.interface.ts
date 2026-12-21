@@ -5,8 +5,12 @@ export interface ITokenUser {
     ficha: number;
     status: string | boolean;
     role: string;
+    // Versión de sesión (token_version) vigente al emitir el token
+    tv?: number;
 }
 
 export interface ITokenPayload {
     payload: ITokenUser;
+    exp?: number;
+    iat?: number;
 }

@@ -2,6 +2,21 @@ import { UserDAO } from '../daos/user.dao';
 import IUser from '../interfaces/user.interface';
 import logger from '../../lib/logger';
 import EncryptioClass from "../utils/encryption.util";
+import { ITokenUser } from '../interfaces/auth.interface';
+import { passwordPolicyError } from '../utils/password.util';
+import { SessionService } from './session.service';
+
+// Campos que un usuario no-ADMIN puede cambiar de su propio perfil
+const SELF_EDITABLE = ['name', 'email', 'rubrica'] as const;
+const sameStatus = (a: unknown, b: unknown) => String(a) === String(b);
+
+interface ServiceResult {
+    ok: boolean;
+    message: string;
+    response?: any;
+    token?: string | null;
+    code: number;
+}
 
 // Traduce errores de restricciones de PostgreSQL a respuestas entendibles
 function pgError(error: any, fallback: string) {
@@ -14,6 +29,10 @@ export default class UserService {
     static encryptClass = new EncryptioClass();
     static async createUser(body: IUser) {
         try {
+            const policy = passwordPolicyError(body.password);
+            if (policy) {
+                return { ok: false, message: policy, code: 400 };
+            }
             const exists = await UserDAO.getUserByFicha(body.ficha);
             if (exists) {
                 return {
@@ -100,10 +119,11 @@ export default class UserService {
     }
 
 
-    static async updateUser(uuid: string, body: any) {
+    static async updateUser(uuid: string, input: any, actor: ITokenUser): Promise<ServiceResult> {
         try {
-            const { usuarioActualizacion } = body;
-            const userActual = await UserDAO.getUserById(uuid);
+            const isAdmin = actor.role === 'ADMIN';
+            const usuarioActualizacion = actor.ficha;
+            const userActual: any = await UserDAO.getUserById(uuid);
 
             if (!userActual) {
                 return {
@@ -113,8 +133,21 @@ export default class UserService {
                 };
             }
 
+            // Un usuario no-ADMIN solo edita nombre, email y rúbrica; rol, estatus, ficha,
+            // puesto y adscripción se conservan tal como están en la base.
+            const body: any = isAdmin
+                ? { ...input, status: input.status ?? userActual.status }
+                : {
+                    ...userActual,
+                    ...Object.fromEntries(SELF_EDITABLE.filter((k) => input[k] !== undefined).map((k) => [k, input[k]])),
+                };
+            body.usuarioActualizacion = usuarioActualizacion;
+            if (!body.name || !body.email) {
+                return { ok: false, message: 'El nombre y el email son obligatorios.', code: 400 };
+            }
+
             // Validar ficha duplicada
-            if (body.ficha && body.ficha !== userActual.ficha) {
+            if (body.ficha && Number(body.ficha) !== Number(userActual.ficha)) {
                 const existsFicha = await UserDAO.getUserByFicha(body.ficha);
                 if (existsFicha) {
                     return {
@@ -137,14 +170,24 @@ export default class UserService {
                 }
             }
 
-            userActual.usuarioActualizacion = usuarioActualizacion
-
             const updatedUser = await UserDAO.update(uuid, body);
+
+            // Si cambió algo que define el acceso, se cierran las sesiones abiertas de ese usuario
+            const accesoCambiado =
+                String(body.role) !== String(userActual.role) ||
+                !sameStatus(body.status, userActual.status) ||
+                Number(body.ficha) !== Number(userActual.ficha);
+            let token: string | null = null;
+            if (accesoCambiado) {
+                await SessionService.revoke(uuid);
+                if (actor.uuid === uuid) token = await SessionService.issueToken(uuid);
+            }
 
             return {
                 ok: true,
                 message: 'Usuario actualizado correctamente',
                 response: updatedUser,
+                token,
                 code: 200
             };
 
@@ -154,9 +197,14 @@ export default class UserService {
         }
     }
 
-    static async updatePass(uuid: string, body: any) {
+    static async updatePass(uuid: string, body: any, actor: ITokenUser): Promise<ServiceResult> {
         try {
-            const { passwordActual, passwordNueva, usuarioActualizacion } = body;
+            const { passwordActual, passwordNueva } = body;
+            const usuarioActualizacion = String(actor.ficha);
+            const policy = passwordPolicyError(String(passwordNueva));
+            if (policy) {
+                return { ok: false, message: policy, code: 400 };
+            }
             const userActual = await UserDAO.getUserById(uuid);
             if (!userActual) {
                 return {
@@ -208,10 +256,15 @@ export default class UserService {
             // Actualizar en BD
             const updatedUser = await UserDAO.updatePass(uuid, userActual);
 
+            // Cambiar la contraseña cierra todas las sesiones; quien la cambió recibe un token nuevo
+            await SessionService.revoke(uuid);
+            const token = actor.uuid === uuid ? await SessionService.issueToken(uuid) : null;
+
             return {
                 ok: true,
                 message: 'Password actualizado correctamente',
                 response: updatedUser,
+                token,
                 code: 200
             };
 

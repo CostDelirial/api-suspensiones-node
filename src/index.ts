@@ -1,5 +1,7 @@
 import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import HttpServer from '../config/server.config';
 import SocketServer from '../config/socket.server';
 import { env } from '../config/env';
@@ -11,10 +13,30 @@ import { setupDatabase } from './bootstrap/setup';
 const server = HttpServer.instance;
 const socketServer = SocketServer.instance;
 
-server.app.enable('trust proxy');
+server.app.set('trust proxy', env.trustProxy);
+// Cabeceras de seguridad (oculta X-Powered-By, nosniff, HSTS, frameguard, etc.)
+server.app.use(helmet());
 server.app.use(cors({ origin: env.corsOrigins, credentials: true }));
-server.app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-server.app.use(express.json({ limit: '50mb' }));
+server.app.use(express.urlencoded({ extended: true, limit: env.bodyLimit }));
+server.app.use(express.json({ limit: env.bodyLimit }));
+
+// Freno a ataques de fuerza bruta: solo cuentan los intentos fallidos, por IP
+const loginLimiter = rateLimit({
+    windowMs: env.loginWindowMinutes * 60 * 1000,
+    limit: env.loginMaxAttempts,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, res) => {
+        res.status(429).json({
+            ok: false,
+            message: `Demasiados intentos fallidos. Intenta de nuevo en ${env.loginWindowMinutes} minutos.`,
+            response: null,
+            code: 429,
+        });
+    },
+});
+server.app.use('/auth/login', loginLimiter);
 // En Express 5 req.body es undefined si la petición no trae cuerpo
 server.app.use((req, _res, next) => {
     req.body ??= {};

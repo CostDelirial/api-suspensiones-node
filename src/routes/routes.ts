@@ -11,22 +11,31 @@ import catDuctoRouter from './catDucto.router'
 import catMotivoRouter from './catMotivo.router'
 import tableroRouter from './tablero.router'
 import zieteRouter from './ziete.router'
+import AuthMiddleware from '../middlewares/authenticate.middleware'
+import { writesRequire, ROLES } from '../middlewares/authorize.middleware'
+
+// Autenticación a nivel de módulo (el middleware es idempotente, así que la de cada ruta no repite la consulta)
+const auth = AuthMiddleware.autetication
+// Catálogos: todos los roles consultan, solo ADMIN crea o modifica
+const soloAdminEscribe = writesRequire(ROLES.ADMIN)
 
 const routers = express()
 
-routers.use('/user',userRouter)
+routers.use('/user', auth, userRouter) // permisos por ruta en user.routes.ts
 routers.use('/auth', authRouter)
-routers.use('/tablero', tableroRouter)
-routers.use('/ziete', zieteRouter)
+// Tablero: todos consultan; ADMIN y USER registran (VISITA solo lectura)
+routers.use('/tablero', auth, writesRequire(ROLES.ADMIN, ROLES.USER), tableroRouter)
+// Ziete: sus POST son consultas, disponibles para todos los roles
+routers.use('/ziete', auth, zieteRouter)
 
 // catalogos
-routers.use('/catGerencia', catGerenciaRouter)
-routers.use('/catSubgerencia', catSubgerenciaRouter)
-routers.use('/catSuperintendencia', catSuperintendenciaRouter)
-routers.use('/catPuesto', catPuestoRouter)
-routers.use('/catRole', catRoleRouter)
-routers.use('/catSemaforo', catSemaforoRouter)
-routers.use('/catDucto', catDuctoRouter)
-routers.use('/catMotivo', catMotivoRouter)
+routers.use('/catGerencia', auth, soloAdminEscribe, catGerenciaRouter)
+routers.use('/catSubgerencia', auth, soloAdminEscribe, catSubgerenciaRouter)
+routers.use('/catSuperintendencia', auth, soloAdminEscribe, catSuperintendenciaRouter)
+routers.use('/catPuesto', auth, soloAdminEscribe, catPuestoRouter)
+routers.use('/catRole', auth, soloAdminEscribe, catRoleRouter)
+routers.use('/catSemaforo', auth, soloAdminEscribe, catSemaforoRouter)
+routers.use('/catDucto', auth, soloAdminEscribe, catDuctoRouter)
+routers.use('/catMotivo', auth, soloAdminEscribe, catMotivoRouter)
 
 export default routers

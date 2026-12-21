@@ -51,4 +51,15 @@ export default class AuthController {
             return ResponseHelper.error(res, 'Error al refrescar el token', error, 500);
         }
     }
+
+    // Cierra todas las sesiones del usuario: invalida sus tokens y desconecta sus sockets
+    async logout(req: Request, res: Response): Promise<any> {
+        try {
+            const result = await AuthService.logout(req.user!);
+            return res.status(200).json({ ok: true, message: result.message, response: null, code: 200 });
+        } catch (error) {
+            logger.error(`[controller/auth/logout]: ${error}`);
+            return ResponseHelper.error(res, 'Error al cerrar sesión', error, 500);
+        }
+    }
 }

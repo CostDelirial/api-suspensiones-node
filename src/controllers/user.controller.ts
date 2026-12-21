@@ -68,14 +68,16 @@ export default class UserController {
     async updateUser(req: Request, res: Response): Promise<any> {
         try {
             const { uuid } = req.params;
-            // El UPDATE reemplaza todas las columnas: sin estos datos borraría gerencia, rol, etc.
-            const requeridos = ['name', 'ficha', 'email', 'role', 'nivel', 'gerencia'];
-            const faltantes = requeridos.filter((k) => req.body?.[k] === undefined || req.body?.[k] === null || req.body?.[k] === '');
-            if (faltantes.length) {
-                return ResponseHelper.error(res, `Faltan datos obligatorios: ${faltantes.join(', ')}.`, null, 400);
+            // Un ADMIN reemplaza todas las columnas: sin estos datos borraría gerencia, rol, etc.
+            // (para el resto de usuarios el servicio conserva los campos protegidos de la base)
+            if (req.user!.role === 'ADMIN') {
+                const requeridos = ['name', 'ficha', 'email', 'role', 'nivel', 'gerencia'];
+                const faltantes = requeridos.filter((k) => req.body?.[k] === undefined || req.body?.[k] === null || req.body?.[k] === '');
+                if (faltantes.length) {
+                    return ResponseHelper.error(res, `Faltan datos obligatorios: ${faltantes.join(', ')}.`, null, 400);
+                }
             }
-            req.body.usuarioActualizacion = req.user!.ficha;
-            const response = await UserService.updateUser(String(uuid), req.body);
+            const response = await UserService.updateUser(String(uuid), req.body, req.user!);
             if (!response.ok) {
                 return res.status(response.code || 400).json({
                     ok: false,
@@ -88,6 +90,7 @@ export default class UserController {
                 ok: true,
                 message: 'Usuario actualizado correctamente',
                 response: response.response,
+                ...(response.token ? { token: response.token } : {}),
                 code: 200
             });
         } catch (error) {
@@ -102,9 +105,7 @@ export default class UserController {
             if (!req.body.passwordActual || !req.body.passwordNueva) {
                 return ResponseHelper.error(res, 'Faltan passwordActual o passwordNueva.', null, 400);
             }
-            req.body.usuarioActualizacion = req.user!.ficha;
-
-            const response = await UserService.updatePass(String(uuid), req.body);
+            const response = await UserService.updatePass(String(uuid), req.body, req.user!);
 
             if (!response.ok) {
                 return res.status(response.code || 400).json({
@@ -119,6 +120,8 @@ export default class UserController {
                 ok: true,
                 message: 'Actualizado correctamente el passUser: ' + response.response?.name,
                 response: response.response,
+                // Las sesiones anteriores quedaron revocadas: el front debe guardar este token
+                ...(response.token ? { token: response.token } : {}),
                 code: 200
             });
 
