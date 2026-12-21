@@ -3,3 +3,4 @@ build
 .env
 config/default.yml
 lib/postgres.ts
+Dockerfile
