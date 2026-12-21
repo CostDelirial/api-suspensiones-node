@@ -184,7 +184,7 @@ export async function ensureAdmin(catalogs: BaseCatalogs, data: AdminData, onlyI
     await pool.query(
         `INSERT INTO "user" (name, ficha, password, salt, status, role, nivel, gerencia, email, usuariocreacion, fechacreacion)
          VALUES ($1, $2, $3, $4, true, $5, $6, $7, $8, 'sistema', now())`,
-        [data.name, data.ficha, hash, salt, catalogs.adminRole, catalogs.puesto, catalogs.gerencia, data.email],
+        [data.name, 111111, hash, salt, catalogs.adminRole, catalogs.puesto, catalogs.gerencia, data.email],
     );
 
     if (generated) {
