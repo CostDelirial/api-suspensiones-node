@@ -108,6 +108,7 @@ export default class UserController {
             const response = await UserService.updatePass(String(uuid), req.body, req.user!);
 
             if (!response.ok) {
+                logger.warn({ evento: 'cambio_password_fallido', actor: req.user!.ficha, objetivo: uuid, ip: req.ip, code: response.code }, 'Cambio de contraseña fallido');
                 return res.status(response.code || 400).json({
                     ok: false,
                     message: response.message,

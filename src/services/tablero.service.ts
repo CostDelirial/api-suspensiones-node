@@ -9,6 +9,8 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 dayjs.extend(customParseFormat);
 
 const FORMATO_DB = "YYYY-MM-DD HH:mm:ss";
+// Margen por diferencias entre el reloj del cliente y el del servidor
+const TOLERANCIA_FUTURO_MIN = 5;
 
 export class TableroService {
 
@@ -88,6 +90,15 @@ export class TableroService {
         return {
           ok: false,
           message: "Formato de fecha inválido. Se espera DD/MM/YYYY HH:mm",
+          code: 400
+        };
+      }
+      // Una fecha futura bloquearía los registros reales del ducto y, si es muy lejana,
+      // generaría un cierre y una apertura por cada día intermedio
+      if (nuevaFecha.isAfter(dayjs().add(TOLERANCIA_FUTURO_MIN, "minute"))) {
+        return {
+          ok: false,
+          message: "La fecha del registro no puede ser futura.",
           code: 400
         };
       }

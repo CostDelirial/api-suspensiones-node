@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { pool } from '../../config/db';
 import ICatDucto from '../interfaces/catDucto.interface';
 
@@ -83,7 +84,7 @@ export class CatDuctoDAO {
       VALUES (
         $1,
         $2,
-        NOW(),
+        $4,
         true,
         NOW(),
         $3
@@ -92,7 +93,10 @@ export class CatDuctoDAO {
         [
           newDucto.uuid,
           uuidMotivo,
-          ducto.usuarioCreacion
+          ducto.usuarioCreacion,
+          // Hora local de la API, igual que los registros del tablero: NOW() usa la zona de Postgres
+          // (UTC en Docker) y dejaría el registro base horas en el futuro
+          dayjs().format('YYYY-MM-DD HH:mm:ss')
         ]
       );
 

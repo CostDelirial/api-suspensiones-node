@@ -50,6 +50,9 @@ export const env = {
     trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     // Intentos fallidos de login permitidos por IP en la ventana de tiempo
     loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS) || 10,
+    // Intentos fallidos por ficha (desde cualquier IP). Más alto que el de IP para que sea
+    // más difícil bloquear a propósito la cuenta de otra persona
+    loginMaxAttemptsFicha: Number(process.env.LOGIN_MAX_ATTEMPTS_FICHA) || 20,
     loginWindowMinutes: Number(process.env.LOGIN_WINDOW_MINUTES) || 15,
     // Tamaño máximo del cuerpo de las peticiones
     bodyLimit: process.env.BODY_LIMIT || '1mb',

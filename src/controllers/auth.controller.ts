@@ -15,6 +15,8 @@ export default class AuthController {
             const result = await AuthService.login(Number(ficha), String(password));
 
             if (!result.ok) {
+                // Number(): nunca se escribe en el log texto libre enviado por el cliente
+                logger.warn({ evento: 'login_fallido', ficha: Number(ficha), ip: req.ip, code: result.code }, 'Login fallido');
                 return res.status(result.code).json({
                     ok: false,
                     message: result.message || 'Credenciales inválidas',
@@ -22,6 +24,7 @@ export default class AuthController {
                 });
             }
 
+            logger.info({ evento: 'login_correcto', ficha: result.user?.ficha, ip: req.ip }, 'Login correcto');
             return res.status(200).json({
                 ok: true,
                 message: 'Auth login successfully',

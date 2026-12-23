@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import IResponse from '../interfaces/response.interface';
 import { ITokenUser } from '../interfaces/auth.interface';
+import logger from '../../lib/logger';
 import { AuthDAO, isActive } from '../daos/auth.dao';
 import JWTUtil from '../utils/jwt.util';
 
@@ -50,6 +51,7 @@ export default class Authenticate {
 
         const session = await resolveSession(header);
         if (!session) {
+            logger.warn({ evento: 'sesion_invalida', metodo: req.method, ruta: req.originalUrl.split('?')[0], ip: req.ip }, 'Sesión inválida o expirada');
             return unauthorized(res, 'Sesión inválida o expirada. Inicia sesión de nuevo.');
         }
 

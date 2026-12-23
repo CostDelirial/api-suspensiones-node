@@ -3,6 +3,7 @@ import logger from "../../lib/logger";
 import { ResponseHelper } from "../helpers/response.helper";
 import { TableroService } from "../services/tablero.service";
 
+const UUID_REGEX = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default class TableroController {
 
@@ -19,6 +20,9 @@ export default class TableroController {
     async tableroPrincipal(req: Request, res: Response): Promise<any> {
             try {
                 const response = await TableroService.tableroPrincipal();
+                if (!response.ok) {
+                    return ResponseHelper.error(res, response.message, null, response.code);
+                }
                 return res.status(200).json({
                     ok: true,
                     message: 'Datos obtenidos correctamente.',
@@ -34,10 +38,13 @@ export default class TableroController {
     async historicoByDucto(req: Request, res: Response): Promise<Response> {
         try {
             const uuid_ducto = String(req.params.uuid_ducto);
-            if (uuid_ducto == null) {
-                return ResponseHelper.error(res, "sin ducto", null, 500);
+            if (!UUID_REGEX.test(uuid_ducto)) {
+                return ResponseHelper.error(res, 'El identificador del ducto no es válido.', null, 400);
             }
             const result = await TableroService.historicoByDucto(uuid_ducto);
+            if (!result.ok) {
+                return ResponseHelper.error(res, result.message, null, result.code);
+            }
             return res.status(200).json({
                     ok: true,
                     message: 'Datos obtenidos correctamente.',

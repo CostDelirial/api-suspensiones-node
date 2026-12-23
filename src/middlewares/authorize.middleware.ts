@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import logger from '../../lib/logger';
 
 export const ROLES = {
     ADMIN: 'ADMIN',
@@ -8,7 +9,11 @@ export const ROLES = {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-function forbidden(res: Response) {
+function forbidden(req: Request, res: Response) {
+    logger.warn(
+        { evento: 'acceso_denegado', ficha: req.user?.ficha, role: req.user?.role, metodo: req.method, ruta: req.originalUrl.split('?')[0], ip: req.ip },
+        'Acceso denegado',
+    );
     return res.status(403).json({
         ok: false,
         message: 'No tienes permisos para realizar esta acción.',
@@ -21,7 +26,7 @@ function forbidden(res: Response) {
 export function requireRole(...roles: string[]) {
     return (req: Request, res: Response, next: NextFunction) => {
         if (req.user && roles.includes(req.user.role)) return next();
-        return forbidden(res);
+        return forbidden(req, res);
     };
 }
 
@@ -39,6 +44,6 @@ export function selfOrAdmin(param = 'uuid') {
     return (req: Request, res: Response, next: NextFunction) => {
         if (req.user?.role === ROLES.ADMIN) return next();
         if (req.user?.uuid && req.user.uuid === req.params[param]) return next();
-        return forbidden(res);
+        return forbidden(req, res);
     };
 }
