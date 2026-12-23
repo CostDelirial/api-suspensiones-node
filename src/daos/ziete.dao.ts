@@ -158,40 +158,47 @@ ORDER BY n_ducto;
 ) {
 
   const query = `
-    WITH ordenados AS (
-      SELECT
-        t.uuid_ducto,
-        t.uuid_motivo,
-        m.name AS motivo,
-        m.logistico,
-        t.fecha_usuario,
-        coalesce(
-        LEAD(t.fecha_usuario) OVER (
-          PARTITION BY t.uuid_ducto
-          ORDER BY t.fecha_usuario
-		  ),
-		  $4::timestamp
-        ) AS fecha_siguiente,
-        LEAD(m.logistico) OVER (
-          PARTITION BY t.uuid_ducto
-          ORDER BY t.fecha_usuario
-        ) AS logistico_siguiente
+    WITH eventos AS (
+      -- Eventos dentro del rango
+      SELECT t.fecha_usuario, m.name AS motivo, m.logistico
       FROM tableroControl t
-      INNER JOIN cat_motivo m ON t.uuid_motivo = m.uuid
-      WHERE
-        t.uuid_ducto = $1
+      INNER JOIN cat_motivo m ON m.uuid = t.uuid_motivo
+      WHERE t.uuid_ducto = $1
         AND t.fecha_usuario BETWEEN $3 AND $4
-        --AND m.name NOT IN ('OPERANDO', 'OPERANDO PARCIAL') 
+
+      UNION ALL
+
+      -- Último evento previo: es el estado con el que el ducto entra al rango
+      (
+        SELECT t.fecha_usuario, m.name AS motivo, m.logistico
+        FROM tableroControl t
+        INNER JOIN cat_motivo m ON m.uuid = t.uuid_motivo
+        WHERE t.uuid_ducto = $1
+          AND t.fecha_usuario < $3
+        ORDER BY t.fecha_usuario DESC
+        LIMIT 1
+      )
+    ),
+    ordenados AS (
+      SELECT
+        motivo,
+        logistico,
+        -- Se recorta al inicio del rango, igual que en findGeneral
+        GREATEST(fecha_usuario, $3::timestamp) AS desde,
+        COALESCE(
+          LEAD(fecha_usuario) OVER (ORDER BY fecha_usuario),
+          $4::timestamp
+        ) AS hasta
+      FROM eventos
     ),
     calculo AS (
       SELECT
         motivo,
-        EXTRACT(EPOCH FROM (fecha_siguiente - fecha_usuario)) / 3600 AS horas
+        EXTRACT(EPOCH FROM (hasta - desde)) / 3600 AS horas
       FROM ordenados
-      WHERE
-        logistico = $2
-        --AND logistico_siguiente = $2
-        --AND fecha_siguiente IS NOT NULL
+      WHERE logistico = $2
+        AND motivo NOT IN ('OPERANDO', 'OPERANDO PARCIAL')
+        AND hasta > desde
     )
     SELECT
       motivo AS movimientos,
@@ -199,7 +206,6 @@ ORDER BY n_ducto;
       ROUND(SUM(horas) / 24, 2) AS dias,
       COUNT(*) AS ocurrencia
     FROM calculo
-    WHERE motivo NOT IN ('OPERANDO', 'OPERANDO PARCIAL')
     GROUP BY motivo
     ORDER BY tiempoHoras DESC;
   `;
